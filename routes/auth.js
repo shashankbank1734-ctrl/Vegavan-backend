@@ -49,7 +49,7 @@ router.post('/register', async (req, res) => {
     });
   } catch (err) {
     console.error('Register error:', err.message);
-    res.status(500).send('Server error');
+    res.status(500).json({ message: 'Server error' });
   }
 });
 
@@ -80,7 +80,7 @@ router.post('/login', async (req, res) => {
     });
   } catch (err) {
     console.error('Login error:', err.message);
-    res.status(500).send('Server error');
+    res.status(500).json({ message: 'Server error' });
   }
 });
 
@@ -92,7 +92,7 @@ router.get('/me', authMiddleware, async (req, res) => {
     res.json(user);
   } catch (err) {
     console.error(err.message);
-    res.status(500).send('Server error');
+    res.status(500).json({ message: 'Server error' });
   }
 });
 
@@ -145,7 +145,7 @@ router.post('/forgot-password', async (req, res) => {
     res.status(200).json({ message: 'If an account exists with this email, a reset link has been sent.' });
   } catch (err) {
     console.error('Forgot password error:', err);
-    res.status(500).send('Server error');
+    res.status(500).json({ message: 'Server error' });
   }
 });
 
@@ -183,7 +183,7 @@ router.post('/reset-password', async (req, res) => {
     res.json({ message: 'Password has been successfully reset' });
   } catch (err) {
     console.error('Reset password error:', err);
-    res.status(500).send('Server error');
+    res.status(500).json({ message: 'Server error' });
   }
 });
 

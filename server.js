@@ -30,11 +30,38 @@ app.get('/', (req, res) => {
 // Serve Static Files from public (For the chatbot.js embed script)
 app.use(express.static(path.join(__dirname, 'public')));
 
-// Connect to MongoDB
+// Connect to MongoDB (serverless-safe cached connection)
 const MONGODB_URI = process.env.MONGODB_URI || 'mongodb://localhost:27017/ai-chatbot-saas';
-mongoose.connect(MONGODB_URI)
-  .then(() => console.log('MongoDB successfully connected.'))
-  .catch(err => console.error('MongoDB connection error:', err));
+let dbConnectPromise = null;
+
+const connectDB = async () => {
+  if (mongoose.connection.readyState === 1) {
+    return mongoose.connection;
+  }
+  if (!dbConnectPromise) {
+    dbConnectPromise = mongoose.connect(MONGODB_URI, {
+      serverSelectionTimeoutMS: 5000,
+    }).then((conn) => {
+      console.log('MongoDB successfully connected.');
+      return conn;
+    }).catch((err) => {
+      dbConnectPromise = null;
+      console.error('MongoDB connection error:', err.message);
+      throw err;
+    });
+  }
+  return dbConnectPromise;
+};
+
+// Ensure DB is connected before handling API requests
+app.use('/api', async (req, res, next) => {
+  try {
+    await connectDB();
+    next();
+  } catch (err) {
+    res.status(500).json({ message: 'Database connection failed. Please verify MONGODB_URI and network access.' });
+  }
+});
 
 // Route Imports
 const authRoutes = require('./routes/auth');
@@ -323,8 +350,12 @@ ${context || 'No business data available.'}
   });
 });
 
-// Listen Server
-const PORT = process.env.PORT || 5000;
-server.listen(PORT, () => {
-  console.log(`Backend Express Server is running on port ${PORT}`);
-});
+// Listen Server (skip in Vercel serverless environment)
+if (!process.env.VERCEL) {
+  const PORT = process.env.PORT || 5000;
+  server.listen(PORT, () => {
+    console.log(`Backend Express Server is running on port ${PORT}`);
+  });
+}
+
+module.exports = app;
